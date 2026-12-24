@@ -1,0 +1,55 @@
+name: Build unsigned iOS IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  unsigned-ipa:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Show Xcode
+        run: |
+          xcode-select -p
+          xcodebuild -version
+
+      - name: Build unsigned device archive
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project WengallbiPN.xcodeproj \
+            -scheme WengallbiPN \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination "generic/platform=iOS" \
+            -archivePath build/WengallbiPN.xcarchive \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            archive 2>&1 | tee xcodebuild-ipa.log
+
+      - name: Package unsigned IPA
+        if: always()
+        run: |
+          mkdir -p artifacts Payload
+          cp xcodebuild-ipa.log artifacts/ || true
+          APP="build/WengallbiPN.xcarchive/Products/Applications/WengallbiPN.app"
+          if [ -d "$APP" ]; then
+            cp -R "$APP" Payload/WengallbiPN.app
+            zip -qry artifacts/WengallbiPN-2.0.0-unsigned.ipa Payload
+          fi
+          ditto -c -k --keepParent Payload artifacts/Payload-unsigned.zip 2>/dev/null || true
+
+      - name: Upload unsigned IPA
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-ipa-unsigned
+          path: artifacts
+          if-no-files-found: warn
