@@ -1,0 +1,9 @@
+name: CI connectivity check
+on:
+  push:
+    branches: [ main ]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "GitHub Actions runner is available"
