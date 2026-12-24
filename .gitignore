@@ -1,0 +1,16 @@
+# Xcode
+DerivedData/
+build/
+*.xcuserstate
+xcuserdata/
+*.xcuserdatad
+*.xcscmblueprint
+*.xccheckout
+
+# macOS / Windows
+.DS_Store
+Thumbs.db
+
+# Временные файлы
+*.tmp
+*.log

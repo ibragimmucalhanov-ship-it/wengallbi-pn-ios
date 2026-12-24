@@ -1,0 +1,64 @@
+name: iOS Simulator Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  simulator-build:
+    runs-on: macos-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Show Xcode
+        run: |
+          xcode-select -p
+          xcodebuild -version
+
+      - name: Launch iOS Simulator
+        id: simulator
+        uses: futureware-tech/simulator-action@v5
+        with:
+          model: 'iPhone 16'
+          wait_for_boot: true
+
+      - name: Build Wengallbi PN for Simulator
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project WengallbiPN.xcodeproj \
+            -scheme WengallbiPN \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination "platform=iOS Simulator,id=${{ steps.simulator.outputs.udid }}" \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            build 2>&1 | tee xcodebuild.log
+
+      - name: Install and launch in Simulator
+        run: |
+          xcrun simctl install "${{ steps.simulator.outputs.udid }}" build/Build/Products/Debug-iphonesimulator/WengallbiPN.app
+          xcrun simctl launch "${{ steps.simulator.outputs.udid }}" pro.wengallbi.pn
+          sleep 5
+          xcrun simctl io "${{ steps.simulator.outputs.udid }}" screenshot simulator-home.png
+
+      - name: Package simulator artifacts
+        if: always()
+        run: |
+          mkdir -p artifacts
+          cp xcodebuild.log artifacts/ || true
+          cp simulator-home.png artifacts/ || true
+          if [ -d build/Build/Products/Debug-iphonesimulator/WengallbiPN.app ]; then
+            ditto -c -k --keepParent build/Build/Products/Debug-iphonesimulator/WengallbiPN.app artifacts/WengallbiPN-simulator.zip
+          fi
+
+      - name: Upload simulator artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-simulator-build
+          path: artifacts
+          if-no-files-found: warn
