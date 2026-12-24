@@ -7,7 +7,7 @@ on:
 
 jobs:
   unsigned-ipa:
-    runs-on: macos-latest
+    runs-on: macos-15
     timeout-minutes: 40
     steps:
       - name: Checkout
